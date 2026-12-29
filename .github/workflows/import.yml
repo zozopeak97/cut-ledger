@@ -1,0 +1,21 @@
+name: import
+on:
+  push:
+    paths: ['.github/workflows/import.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          archive='cut-ledger-source.zip'
+          echo "ee45fb5b58d27168ce084400c1203238863e88050116d2b1ff06fea3fff2574b  $archive" | sha256sum -c -
+          unzip -o "$archive"
+          git rm -q -- "$archive"
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Add the source"
+          git push
