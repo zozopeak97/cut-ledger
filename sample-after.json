@@ -1,0 +1,34 @@
+{
+  "title": "Night Signal · Edit 02",
+  "fps": "24",
+  "clips": [
+    {
+      "id": "street",
+      "name": "Street lights",
+      "start": 0,
+      "length": 42,
+      "track": 1
+    },
+    {
+      "id": "station",
+      "name": "Empty station",
+      "start": 42,
+      "length": 52,
+      "track": 1
+    },
+    {
+      "id": "bridge",
+      "name": "River bridge",
+      "start": 94,
+      "length": 34,
+      "track": 1
+    },
+    {
+      "id": "title",
+      "name": "Opening title",
+      "start": 18,
+      "length": 36,
+      "track": 3
+    }
+  ]
+}

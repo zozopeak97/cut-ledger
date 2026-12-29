@@ -1,0 +1,132 @@
+{
+  "OTIO_SCHEMA": "Timeline.1",
+  "name": "Signal · OTIO B",
+  "global_start_time": {
+    "OTIO_SCHEMA": "RationalTime.1",
+    "value": 0,
+    "rate": 24
+  },
+  "tracks": {
+    "OTIO_SCHEMA": "Stack.1",
+    "children": [
+      {
+        "OTIO_SCHEMA": "Track.1",
+        "kind": "Video",
+        "children": [
+          {
+            "OTIO_SCHEMA": "Gap.1",
+            "source_range": {
+              "OTIO_SCHEMA": "TimeRange.1",
+              "start_time": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 0,
+                "rate": 24
+              },
+              "duration": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 3,
+                "rate": 24
+              }
+            },
+            "effects": []
+          },
+          {
+            "OTIO_SCHEMA": "Clip.2",
+            "name": "Station",
+            "metadata": {
+              "cut_ledger": {
+                "clip_id": "station"
+              }
+            },
+            "source_range": {
+              "OTIO_SCHEMA": "TimeRange.1",
+              "start_time": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 100,
+                "rate": 24
+              },
+              "duration": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 39,
+                "rate": 24
+              }
+            },
+            "effects": []
+          },
+          {
+            "OTIO_SCHEMA": "Clip.2",
+            "name": "Bridge",
+            "metadata": {
+              "cut_ledger": {
+                "clip_id": "bridge"
+              }
+            },
+            "source_range": {
+              "OTIO_SCHEMA": "TimeRange.1",
+              "start_time": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 100,
+                "rate": 24
+              },
+              "duration": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 20,
+                "rate": 24
+              }
+            },
+            "effects": []
+          }
+        ],
+        "effects": []
+      },
+      {
+        "OTIO_SCHEMA": "Track.1",
+        "kind": "Video",
+        "children": [
+          {
+            "OTIO_SCHEMA": "Gap.1",
+            "source_range": {
+              "OTIO_SCHEMA": "TimeRange.1",
+              "start_time": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 0,
+                "rate": 24
+              },
+              "duration": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 12,
+                "rate": 24
+              }
+            },
+            "effects": []
+          },
+          {
+            "OTIO_SCHEMA": "Clip.2",
+            "name": "Title",
+            "metadata": {
+              "cut_ledger": {
+                "clip_id": "title"
+              }
+            },
+            "source_range": {
+              "OTIO_SCHEMA": "TimeRange.1",
+              "start_time": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 100,
+                "rate": 24
+              },
+              "duration": {
+                "OTIO_SCHEMA": "RationalTime.1",
+                "value": 24,
+                "rate": 24
+              }
+            },
+            "effects": []
+          }
+        ],
+        "effects": []
+      }
+    ],
+    "effects": []
+  }
+}
