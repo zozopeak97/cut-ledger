@@ -4,6 +4,8 @@ Compare two video edits side by side on synced timelines, see what was added, re
 
 <p dir="rtl" lang="ar">قارن تعديلين للمونتاج على خطّين زمنيين متزامنين، واعرف ما أُضيف وحُذف وتحرّك وتغيّر طوله، وصدّر قائمة التغييرات.</p>
 
+![The app with the sample edits: two timelines and the change list](screenshot.png)
+
 ## Try it
 
 You need Node.js 22 or newer. Nothing is uploaded anywhere.
