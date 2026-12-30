@@ -9,6 +9,8 @@ if(name==='cut-ledger'){await p.getByText('Change list (4)').waitFor();const scr
  await p.locator('.jump').filter({hasText:'محطة'}).waitFor();
  assert.ok(await p.locator('.clip').evaluateAll(all=>all.length===2&&all.every(e=>getComputedStyle(e).direction==='rtl')));
  assert.equal(await p.locator('.jump').textContent(),'\u2068محطة فارغة!\u2069');
+ await p.getByRole('button',{name:'Restore sample'}).click();
+ for(const [body,said] of [['',/bad\.json: The file is empty\./],['{"title":',/The file is not valid JSON\./],['{"title":"t","fps":"24","clips":[null]}',/Clip 1: each clip needs/]]){await p.getByLabel('After timeline (.json or .otio)',{exact:true}).setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(body)});await p.getByRole('alert').getByText(said).waitFor();}
  await p.getByRole('button',{name:'Restore sample'}).click();}else{
  const {largeFixture}=await import('./large-fixture.mjs');
  for(const [which,moved] of [['Before',false],['After',true]])await p.getByLabel(`${which} timeline (.json or .otio)`,{exact:true}).setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(largeFixture(moved)))});

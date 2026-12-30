@@ -1,11 +1,11 @@
 const status = ['Added', 'Removed', 'Changed', 'Unchanged'];
 export function validate(t) {
-  if (!t || typeof t.title !== 'string' || !t.title.trim() || t.title.length > 120 || typeof t.fps !== 'string' || !/^\d{1,5}(?:\/\d{1,5})?$/.test(t.fps)) throw Error('Set a title and a positive FPS or fraction.');
+  if (!t || typeof t.title !== 'string' || !t.title.trim() || t.title.length > 120 || typeof t.fps !== 'string' || !/^\d{1,5}(?:\/\d{1,5})?$/.test(t.fps)) throw Error('Set a title and a positive FPS or fraction, written as text such as "24".');
   if (t.fps.split('/').some(n => +n <= 0)) throw Error('FPS must be positive.');
   if (!Array.isArray(t.clips) || t.clips.length > 500) throw Error('Use a clips array with at most 500 clips.');
   const ids = new Set();
-  for (const c of t.clips) {
-    if (!c || typeof c.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name || c.name.length > 120 || !Number.isSafeInteger(c.start) || c.start < 0 || !Number.isSafeInteger(c.length) || c.length < 1 || c.start+c.length>1e7 || !Number.isSafeInteger(c.track) || c.track < 1 || c.track > 8) throw Error('Each clip needs a unique ID, short name, positive length, start ≥ 0 and track 1–8.');
+  for (const [n, c] of t.clips.entries()) {
+    if (!c || typeof c.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name || c.name.length > 120 || !Number.isSafeInteger(c.start) || c.start < 0 || !Number.isSafeInteger(c.length) || c.length < 1 || c.start+c.length>1e7 || !Number.isSafeInteger(c.track) || c.track < 1 || c.track > 8) throw Error(`Clip ${n+1}: each clip needs a unique ID, short name, positive length, start ≥ 0 and track 1–8.`);
     ids.add(c.id);
   }
   return t;
