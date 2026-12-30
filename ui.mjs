@@ -3,6 +3,8 @@ import {readTimeline} from './otio.mjs';
 const $=id=>document.getElementById(id), make=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
 let inputs=[before,after], staged=[before,after], rows=[], end=1;
 const versions=[0,0];
+// An Arabic or Hebrew name keeps its own word order inside an English line.
+const iso=text=>/[\u0590-\u08FF]/.test(text)?`\u2068${text}\u2069`:text;
 let cursors=[],activeLabels=[],selected=null;
 // Per tab. Restored only when the same two timelines are loaded again.
 const STORE='cut-ledger-view';let pair='';
@@ -50,7 +52,7 @@ function renderChanges(){
  const chosen=$('filter').value,focused=$('counts').contains(document.activeElement)?document.activeElement.dataset.type:null;
  $('counts').replaceChildren(...counts.map(([type,n])=>{const b=make('button',`${type==='Track'?'Track changed':type} ${n}`);b.type='button';b.dataset.type=type;b.setAttribute('aria-pressed',String(type===chosen));b.addEventListener('click',()=>{$('filter').value=chosen===type?'All':type;$('filter').dispatchEvent(new Event('change'));});return b;}),...($('search').value.trim()?[make('span','(matching the search)')]:[]));
  if(focused)$('counts').querySelector(`[data-type="${focused}"]`)?.focus();
- $('changes').replaceChildren(...changed.map(r=>{const li=make('li','');const jump=make('button',r.name);jump.type='button';jump.className='jump';const frame=(r.to||r.from).start;jump.title=`Move playhead to frame ${frame}`;jump.setAttribute('aria-pressed',String(r.id===selected));jump.addEventListener('click',()=>{selected=r.id;$('scrub').value=frame;seek();mark();save();reveal(jump);});jump.dataset.id=r.id;const what=make('span',`${r.changes.join(' + ')}${r.unclear?' (unclear match)':''} · ${clipRange(r.from)} → ${clipRange(r.to)}`);what.append(timeLine(r));li.append(jump,what);return li;}));
+ $('changes').replaceChildren(...changed.map(r=>{const li=make('li','');const jump=make('button',iso(r.name));jump.type='button';jump.className='jump';const frame=(r.to||r.from).start;jump.title=`Move playhead to frame ${frame}`;jump.setAttribute('aria-pressed',String(r.id===selected));jump.addEventListener('click',()=>{selected=r.id;$('scrub').value=frame;seek();mark();save();reveal(jump);});jump.dataset.id=r.id;const what=make('span',`${r.changes.join(' + ')}${r.unclear?' (unclear match)':''} · ${clipRange(r.from)} → ${clipRange(r.to)}`);what.append(timeLine(r));li.append(jump,what);return li;}));
  $('export').disabled=$('sheet').disabled=changed.length===0;
  if(!changed.length){const none=make('li',$('search').value.trim()?'No changes match this filter and search.':'No changes match this filter.');none.className='empty';$('changes').append(none);}
 }
@@ -75,13 +77,13 @@ function step(by){
  selected=next.id;$('scrub').value=(next.to||next.from).start;seek();mark();save();
  const picked=[...document.querySelectorAll('.clip.selected')];
  if(!picked.every(inView))picked[0].scrollIntoView({block:'center'});
- if(returning){origin=[...document.querySelectorAll('.jump')].find(b=>b.dataset.id===selected);$('back').textContent=`Back to ${next.name} in list`;}
+ if(returning){origin=[...document.querySelectorAll('.jump')].find(b=>b.dataset.id===selected);$('back').textContent=`Back to ${iso(next.name)} in list`;}
 }
 
 function mark(){
  const list=visibleChanges(),at=list.findIndex(r=>r.id===selected);
  $('prev').disabled=$('next').disabled=!list.length;
- $('position').textContent=!list.length?'No changes in this filter':at<0?`${list.length} ${list.length===1?'change':'changes'}`:`${at+1} of ${list.length} · ${list[at].name}`;
+ $('position').textContent=!list.length?'No changes in this filter':at<0?`${list.length} ${list.length===1?'change':'changes'}`:`${at+1} of ${list.length} · ${iso(list[at].name)}`;
  for(const b of document.querySelectorAll('.jump'))b.setAttribute('aria-pressed',String(b.dataset.id===selected));
  for(const n of document.querySelectorAll('.clip'))n.classList.toggle('selected',n.dataset.id===selected);
 }
@@ -89,7 +91,7 @@ function mark(){
 function seek(){
  const f=+$('scrub').value; $('frame').textContent=`${f} / ${end-1} · ${timecode(f,inputs[0].fps)} NDF @ ${inputs[0].fps} FPS`;
  for(const [i,timeline] of inputs.entries()){
-  const names=timeline.clips.filter(c=>f>=c.start&&f<c.start+c.length).map(c=>c.name).join(', ')||'No active clips';
+  const names=timeline.clips.filter(c=>f>=c.start&&f<c.start+c.length).map(c=>iso(c.name)).join(', ')||'No active clips';
   const text=`${i?'After':'Before'}: ${names}`;
   if(activeLabels[i].textContent!==text)activeLabels[i].textContent=text;
  }
@@ -100,7 +102,7 @@ function renderTracks(){
  activeLabels=inputs.map(()=>make('p',''));$('active').replaceChildren(...activeLabels);
  cursors=[];
  $('tracks').replaceChildren(...inputs.map((t,i)=>{
-  const group=make('div','');group.append(make('h3',`${i?'After':'Before'} · ${t.title}`));
+  const group=make('div','');group.append(make('h3',`${i?'After':'Before'} · ${iso(t.title)}`));
   const tracks=new Map();
   for(const c of t.clips){if(!tracks.has(c.track))tracks.set(c.track,[]);tracks.get(c.track).push(c);}
   for(const [number,clips] of [...tracks].sort(([a],[b])=>a-b)){
@@ -109,7 +111,7 @@ function renderTracks(){
    const line=make('div','');line.className='line';line.dataset.track=number;
    const cursor=make('span','');cursor.className='cursor';cursors.push(cursor);line.append(cursor);
    for(const c of clips){
-    const n=make('span',c.name);n.className='clip';n.dataset.status=stateById.get(c.id);n.style.left=`${c.start/end*100}%`;n.style.width=`${c.length/end*100}%`;n.title=c.name;n.dataset.id=c.id;line.append(n);
+    const n=make('span',c.name);n.className='clip';n.dir='auto';n.dataset.status=stateById.get(c.id);n.style.left=`${c.start/end*100}%`;n.style.width=`${c.length/end*100}%`;n.title=c.name;n.dataset.id=c.id;line.append(n);
    }
    lane.append(label,line);group.append(lane);
   }
