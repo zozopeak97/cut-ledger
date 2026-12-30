@@ -44,6 +44,7 @@ function timeLine(r){const line=make('small','');line.className='tc';const range
 const visibleChanges=()=>searchChanges(filterChanges(rows,$('filter').value),$('search').value);
 function renderChanges(){
  const changed=visibleChanges(); $('total').textContent=`(${changed.length})`;
+ $('clear').disabled=$('filter').value==='All'&&!$('search').value;
  const counts=countChanges(searchChanges(filterChanges(rows),$('search').value));
  $('counts').hidden=!counts.length;
  const chosen=$('filter').value,focused=$('counts').contains(document.activeElement)?document.activeElement.dataset.type:null;
@@ -51,7 +52,7 @@ function renderChanges(){
  if(focused)$('counts').querySelector(`[data-type="${focused}"]`)?.focus();
  $('changes').replaceChildren(...changed.map(r=>{const li=make('li','');const jump=make('button',r.name);jump.type='button';jump.className='jump';const frame=(r.to||r.from).start;jump.title=`Move playhead to frame ${frame}`;jump.setAttribute('aria-pressed',String(r.id===selected));jump.addEventListener('click',()=>{selected=r.id;$('scrub').value=frame;seek();mark();save();reveal(jump);});jump.dataset.id=r.id;const what=make('span',`${r.changes.join(' + ')}${r.unclear?' (unclear match)':''} · ${clipRange(r.from)} → ${clipRange(r.to)}`);what.append(timeLine(r));li.append(jump,what);return li;}));
  $('export').disabled=$('sheet').disabled=changed.length===0;
- if(!changed.length)$('changes').append(make('li',$('search').value.trim()?'No changes match this filter and search.':'No changes match this filter.'));
+ if(!changed.length){const none=make('li',$('search').value.trim()?'No changes match this filter and search.':'No changes match this filter.');none.className='empty';$('changes').append(none);}
 }
 
 let origin=null;
@@ -124,6 +125,8 @@ $('next').addEventListener('click',()=>step(1));
 $('compare').addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;const by={BracketLeft:-1,BracketRight:1}[e.code];if(!by)return;e.preventDefault();step(by);});
 $('scrub').addEventListener('input',()=>{hideBack();selected=null;mark();seek();save();});
 $('search').addEventListener('input',()=>{hideBack();if(!visibleChanges().some(r=>r.id===selected))selected=null;renderChanges();mark();save();});
+// The button disables itself once used, so focus moves to the search box instead of being lost.
+$('clear').addEventListener('click',()=>{$('search').value='';$('filter').value='All';$('filter').dispatchEvent(new Event('change'));$('search').focus();});
 $('filter').addEventListener('change',()=>{hideBack();if(!visibleChanges().some(r=>r.id===selected))selected=null;renderChanges();mark();save();});
 $('reset').addEventListener('click',()=>{selected=null;try{sessionStorage.removeItem(STORE);}catch{}inputs=staged=[before,after];versions[0]++;versions[1]++;$('before').value=$('after').value='';$('scrub').value=42;$('filter').value='All';$('search').value='';err('');display();});
 for(const [i,id] of ['before','after'].entries())$(id).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const version=++versions[i];try{if(f.size>500000)throw Error('Timeline file exceeds 500 KB.');const t=readTimeline(JSON.parse(await f.text()));if(version!==versions[i])return;staged=[...staged];staged[i]=t;compare(...staged);inputs=pairClips(...staged);selected=null;display();err('');}catch(e){if(version===versions[i])err(`Could not compare: ${e.message} The last usable pair is still shown.`);}});
