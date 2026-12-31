@@ -1,4 +1,4 @@
-import {compare,filterChanges,pairClips,toCSV,toSheet,timecode,searchChanges,countChanges} from './ledger.mjs'; import {before,after} from './sample.mjs';
+import {compare,filterChanges,pairClips,toCSV,toSheet,toShotList,timecode,searchChanges,countChanges} from './ledger.mjs'; import {before,after} from './sample.mjs';
 import {readTimeline} from './otio.mjs';
 const $=id=>document.getElementById(id), make=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
 let inputs=[before,after], staged=[before,after], rows=[], end=1;
@@ -133,6 +133,7 @@ $('filter').addEventListener('change',()=>{hideBack();if(!visibleChanges().some(
 $('reset').addEventListener('click',()=>{selected=null;try{sessionStorage.removeItem(STORE);}catch{}inputs=staged=[before,after];versions[0]++;versions[1]++;$('before').value=$('after').value='';$('scrub').value=42;$('filter').value='All';$('search').value='';err('');display();});
 for(const [i,id] of ['before','after'].entries())$(id).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const version=++versions[i];try{if(f.size>500000)throw Error('Timeline file exceeds 500 KB.');const source=await f.text();if(!source.trim())throw Error('The file is empty.');let data;try{data=JSON.parse(source);}catch{throw Error('The file is not valid JSON.');}const t=readTimeline(data);if(version!==versions[i])return;staged=[...staged];staged[i]=t;compare(...staged);inputs=pairClips(...staged);selected=null;display();err('');}catch(e){if(version===versions[i])err(`Could not compare ${iso(f.name)}: ${e.message} The last usable pair is still shown.`);}});
 function download(body,type,name){const url=URL.createObjectURL(new Blob([body],{type}));const a=make('a','');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),500);}
-$('export').addEventListener('click',()=>download(toCSV(visibleChanges(),inputs[0].fps),'text/csv;charset=utf-8','cut-ledger-changes.csv'));
+$('export').addEventListener('click',()=>download('\uFEFF'+toCSV(visibleChanges(),inputs[0].fps),'text/csv;charset=utf-8','cut-ledger-changes.csv'));
 $('sheet').addEventListener('click',()=>download(toSheet(visibleChanges(),{before:inputs[0].title,after:inputs[1].title,filter:$('filter').selectedOptions[0].textContent,search:$('search').value.trim(),skipped:skippedAudio(),fps:inputs[0].fps}),'text/html;charset=utf-8','cut-ledger-changes.html'));
+$('shots').addEventListener('click',()=>download(toShotList(rows,{before:inputs[0].title,after:inputs[1].title,skipped:skippedAudio(),fps:inputs[0].fps}),'text/html;charset=utf-8','cut-ledger-shot-list.html'));
 display();

@@ -18,7 +18,7 @@ Open http://127.0.0.1:8000/ and the sample edits are already loaded. Stop the se
 
 ## Details
 
-Export is CSV or a readable HTML sheet. Timecode is non-drop (NDF), shown with its frame rate.
+Export is CSV or a readable HTML sheet. **Export shot list** makes a page to print for the newer edit: every shot in playing order with timecode, what changed, a box to tick and room for notes, then the shots that were cut. It ignores the filter and search. Timecode is non-drop (NDF), shown with its frame rate.
 
 ### OTIO subset
 

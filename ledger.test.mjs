@@ -1,4 +1,16 @@
 import {test} from 'node:test'; import assert from 'node:assert/strict'; import {compare,filterChanges,toCSV,validate} from './ledger.mjs'; import {before,after} from './sample.mjs';
+test('the shot list has every shot of the newer edit in order, lists removed ones and escapes names', async () => {
+  const { toShotList } = await import('./ledger.mjs');
+  const named = { ...after, clips: after.clips.map(c => c.id === 'bridge' ? { ...c, name: '<img> جسر' } : c) };
+  const page = toShotList(compare(before, named), { before: before.title, after: after.title, fps: '24' });
+  const body = page.split('<tbody>')[1].split('</tbody>')[0];
+  assert.equal(body.split('<tr>').length - 1, named.clips.length);
+  const starts = [...body.matchAll(/data-label="IN"><span class="tc">[\d:]+<\/span><br><small>frame (\d+)/g)].map(m => +m[1]);
+  assert.deepEqual(starts, named.clips.map(c => c.start).sort((a, b) => a - b));
+  assert.match(page, /No longer in the edit/);
+  assert.match(page, /&lt;img&gt; جسر/);
+  assert.doesNotMatch(page, /<img>|<script/);
+});
 test('classifies additions, removals, moves, resize and unchanged by clip ID',()=>{const r=compare(before,after);assert.equal(r.length,5);assert.deepEqual(r.find(x=>x.id==='station').changes,['Moved','Resized']);assert.equal(r.find(x=>x.id==='bridge').state,'Added');assert.equal(r.find(x=>x.id==='sky').state,'Removed');assert.equal(r.find(x=>x.id==='street').state,'Unchanged');});
 test('rejects mismatched rates, duplicates and half-written clips',()=>{assert.throws(()=>compare(before,{...after,fps:'25'}),/same FPS/);assert.doesNotThrow(()=>compare(before,{...after,fps:'48/2'}));assert.throws(()=>validate({...before,clips:[before.clips[0],before.clips[0]]}),/unique ID/);assert.throws(()=>validate({...after,clips:[{id:'bad'}]}),/unique ID/);});
 test('CSV uses exclusive OUT, quotes values and escapes formula-like names',()=>{const edited={...after,clips:after.clips.map(x=>x.id==='bridge'?{...x,name:' =1+1, "sample"'}:x)}; const csv=toCSV(compare(before,edited));assert.match(csv,/OUT \(exclusive\)/);assert.match(csv,/"' =1\+1, ""sample"""/);assert.match(csv,/"94","128"/);assert.doesNotMatch(csv,/"street"/);});
