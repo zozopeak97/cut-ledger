@@ -11,6 +11,19 @@ test('the shot list has every shot of the newer edit in order, lists removed one
   assert.match(page, /&lt;img&gt; جسر/);
   assert.doesNotMatch(page, /<img>|<script/);
 });
+test('notes land on one shot each in the shot list, loose ones are listed and text is escaped', async () => {
+  const { toShotList, cleanNotes } = await import('./ledger.mjs');
+  const notes = [{ frame: 100, text: '<img> أبطأ' }, { frame: 20, text: 'cut on the beat' }, { frame: 9000, text: 'after the end' }];
+  const page = toShotList(compare(before, after), { before: 'A', after: 'B', fps: '24', notes });
+  const cell = text => page.split('<tr>').find(r => r.includes(text));
+  assert.match(cell('River bridge'), /&lt;img&gt; أبطأ/);
+  assert.match(cell('Street lights'), /00:00:00:20<\/bdi> <bdi>cut on the beat/);
+  assert.equal(page.split('cut on the beat').length, 2);
+  assert.match(page, /Notes outside any shot[\s\S]*after the end/);
+  assert.doesNotMatch(page, /<img>/);
+  assert.deepEqual(cleanNotes([{ frame: 1, text: 'ok' }, { frame: -1, text: 'x' }, { frame: 2, text: ' ' }, null, { frame: 3, text: 4 }]), [{ frame: 1, text: 'ok' }]);
+  assert.deepEqual(cleanNotes('junk'), []);
+});
 test('classifies additions, removals, moves, resize and unchanged by clip ID',()=>{const r=compare(before,after);assert.equal(r.length,5);assert.deepEqual(r.find(x=>x.id==='station').changes,['Moved','Resized']);assert.equal(r.find(x=>x.id==='bridge').state,'Added');assert.equal(r.find(x=>x.id==='sky').state,'Removed');assert.equal(r.find(x=>x.id==='street').state,'Unchanged');});
 test('rejects mismatched rates, duplicates and half-written clips',()=>{assert.throws(()=>compare(before,{...after,fps:'25'}),/same FPS/);assert.doesNotThrow(()=>compare(before,{...after,fps:'48/2'}));assert.throws(()=>validate({...before,clips:[before.clips[0],before.clips[0]]}),/unique ID/);assert.throws(()=>validate({...after,clips:[{id:'bad'}]}),/unique ID/);});
 test('CSV uses exclusive OUT, quotes values and escapes formula-like names',()=>{const edited={...after,clips:after.clips.map(x=>x.id==='bridge'?{...x,name:' =1+1, "sample"'}:x)}; const csv=toCSV(compare(before,edited));assert.match(csv,/OUT \(exclusive\)/);assert.match(csv,/"' =1\+1, ""sample"""/);assert.match(csv,/"94","128"/);assert.doesNotMatch(csv,/"street"/);});

@@ -1,4 +1,4 @@
-import {compare,filterChanges,pairClips,toCSV,toSheet,toShotList,timecode,searchChanges,countChanges} from './ledger.mjs'; import {before,after} from './sample.mjs';
+import {compare,filterChanges,pairClips,toCSV,toSheet,toShotList,cleanNotes,timecode,searchChanges,countChanges} from './ledger.mjs'; import {before,after} from './sample.mjs';
 import {readTimeline} from './otio.mjs';
 const $=id=>document.getElementById(id), make=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
 let inputs=[before,after], staged=[before,after], rows=[], end=1;
@@ -18,6 +18,13 @@ function restore(){
  selected=row?row.id:null;if(row)$('scrub').value=(row.to||row.from).start;
 }
 
+// Notes stay in this tab and return when the same two timelines are loaded again.
+const NOTES='cut-ledger-notes';let notes=[];
+const allNotes=()=>{try{const all=JSON.parse(sessionStorage.getItem(NOTES));return all&&typeof all==='object'?all:{};}catch{return {};}};
+function keepNotes(){try{const all=allNotes();all[pair]=notes;sessionStorage.setItem(NOTES,JSON.stringify(all));}catch{}}
+function renderNotes(){
+ $('notes').replaceChildren(...notes.map(n=>{const li=make('li','');const jump=make('button',timecode(n.frame,inputs[0].fps));jump.type='button';jump.title=`Move playhead to frame ${n.frame}`;jump.addEventListener('click',()=>{hideBack();selected=null;$('scrub').value=n.frame;seek();mark();save();});const text=make('bdi',n.text);const del=make('button','Remove');del.type='button';del.setAttribute('aria-label',`Remove note: ${n.text}`);del.addEventListener('click',()=>{notes=notes.filter(x=>x!==n);keepNotes();renderNotes();$('note').focus();});li.append(jump,text,del);return li;}));
+}
 function describeMatching(){
  const untagged=inputs.some(t=>t.clips.some(c=>c.auto)),unclear=rows.filter(r=>r.unclear).length;
  $('matching').hidden=!untagged;
@@ -33,6 +40,7 @@ function display(){
  hideBack();
  rows=compare(...inputs);$('rate').textContent=inputs[0].fps; end=Math.max(1,...inputs.flatMap(x=>x.clips.map(c=>c.start+c.length))); $('scrub').max=end-1;
  pair=fingerprint();restore();
+ notes=cleanNotes(allNotes()[pair]);renderNotes();
  renderChanges();
  renderTracks();
  describeMatching();
@@ -120,11 +128,12 @@ function renderTracks(){
 }
 
 function err(text){$('error').textContent=text;$('error').hidden=!text;}
+$('note-form').addEventListener('submit',e=>{e.preventDefault();const text=$('note').value.trim();if(!text)return;notes=[...notes,{frame:+$('scrub').value,text}].sort((a,b)=>a.frame-b.frame);keepNotes();renderNotes();$('note').value='';});
 $('back').addEventListener('click',()=>{const b=origin;hideBack();b.scrollIntoView({block:'center'});b.focus({preventScroll:true});});
 $('prev').addEventListener('click',()=>step(-1));
 $('next').addEventListener('click',()=>step(1));
 // Active only while focus is inside the comparison panel. Physical keys, so an Arabic layout works too.
-$('compare').addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;const by={BracketLeft:-1,BracketRight:1}[e.code];if(!by)return;e.preventDefault();step(by);});
+$('compare').addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target===$('note'))return;const by={BracketLeft:-1,BracketRight:1}[e.code];if(!by)return;e.preventDefault();step(by);});
 $('scrub').addEventListener('input',()=>{hideBack();selected=null;mark();seek();save();});
 $('search').addEventListener('input',()=>{hideBack();if(!visibleChanges().some(r=>r.id===selected))selected=null;renderChanges();mark();save();});
 // The button disables itself once used, so focus moves to the search box instead of being lost.
@@ -135,5 +144,5 @@ for(const [i,id] of ['before','after'].entries())$(id).addEventListener('change'
 function download(body,type,name){const url=URL.createObjectURL(new Blob([body],{type}));const a=make('a','');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),500);}
 $('export').addEventListener('click',()=>download('\uFEFF'+toCSV(visibleChanges(),inputs[0].fps),'text/csv;charset=utf-8','cut-ledger-changes.csv'));
 $('sheet').addEventListener('click',()=>download(toSheet(visibleChanges(),{before:inputs[0].title,after:inputs[1].title,filter:$('filter').selectedOptions[0].textContent,search:$('search').value.trim(),skipped:skippedAudio(),fps:inputs[0].fps}),'text/html;charset=utf-8','cut-ledger-changes.html'));
-$('shots').addEventListener('click',()=>download(toShotList(rows,{before:inputs[0].title,after:inputs[1].title,skipped:skippedAudio(),fps:inputs[0].fps}),'text/html;charset=utf-8','cut-ledger-shot-list.html'));
+$('shots').addEventListener('click',()=>download(toShotList(rows,{before:inputs[0].title,after:inputs[1].title,skipped:skippedAudio(),fps:inputs[0].fps,notes}),'text/html;charset=utf-8','cut-ledger-shot-list.html'));
 display();

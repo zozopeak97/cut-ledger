@@ -18,7 +18,9 @@ Open http://127.0.0.1:8000/ and the sample edits are already loaded. Stop the se
 
 ## Details
 
-Export is CSV or a readable HTML sheet. **Export shot list** makes a page to print for the newer edit: every shot in playing order with timecode, what changed, a box to tick and room for notes, then the shots that were cut. It ignores the filter and search. Timecode is non-drop (NDF), shown with its frame rate.
+Export is CSV or a readable HTML sheet. **Export shot list** makes a page to print for the newer edit: every shot in playing order with timecode, what changed, a box to tick and room for notes, then the shots that were cut. It ignores the filter and search.
+
+To leave a note on a moment, move the playhead, type it under the timelines and press **Add note**. It appears in the shot list next to the shot at that frame. Notes are kept in the browser tab only, so export before closing it. Timecode is non-drop (NDF), shown with its frame rate.
 
 ### OTIO subset
 
