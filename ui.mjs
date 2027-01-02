@@ -140,7 +140,21 @@ $('search').addEventListener('input',()=>{hideBack();if(!visibleChanges().some(r
 $('clear').addEventListener('click',()=>{$('search').value='';$('filter').value='All';$('filter').dispatchEvent(new Event('change'));$('search').focus();});
 $('filter').addEventListener('change',()=>{hideBack();if(!visibleChanges().some(r=>r.id===selected))selected=null;renderChanges();mark();save();});
 $('reset').addEventListener('click',()=>{selected=null;try{sessionStorage.removeItem(STORE);}catch{}inputs=staged=[before,after];versions[0]++;versions[1]++;$('before').value=$('after').value='';$('scrub').value=42;$('filter').value='All';$('search').value='';err('');display();});
-for(const [i,id] of ['before','after'].entries())$(id).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const version=++versions[i];try{if(f.size>500000)throw Error('Timeline file exceeds 500 KB.');const source=await f.text();if(!source.trim())throw Error('The file is empty.');let data;try{data=JSON.parse(source);}catch{throw Error('The file is not valid JSON.');}const t=readTimeline(data);if(version!==versions[i])return;staged=[...staged];staged[i]=t;compare(...staged);inputs=pairClips(...staged);selected=null;display();err('');}catch(e){if(version===versions[i])err(`Could not compare ${iso(f.name)}: ${e.message} The last usable pair is still shown.`);}});
+async function load(i,f){const version=++versions[i];try{if(f.size>500000)throw Error('Timeline file exceeds 500 KB.');const source=await f.text();if(!source.trim())throw Error('The file is empty.');let data;try{data=JSON.parse(source);}catch{throw Error('The file is not valid JSON.');}const t=readTimeline(data);if(version!==versions[i])return;staged=[...staged];staged[i]=t;compare(...staged);inputs=pairClips(...staged);selected=null;display();err('');}catch(e){if(version===versions[i])err(`Could not compare ${iso(f.name)}: ${e.message} The last usable pair is still shown.`);}}
+// A file dropped beside the boxes must not open in the tab, which would throw the comparison away.
+const hasFiles=e=>Boolean(e.dataTransfer?.types.includes('Files'));
+window.addEventListener('dragover',e=>{if(!hasFiles(e)||e.defaultPrevented)return;e.preventDefault();e.dataTransfer.dropEffect='none';});
+window.addEventListener('drop',e=>{if(hasFiles(e))e.preventDefault();});
+for(const [i,id] of ['before','after'].entries()){
+ const input=$(id),box=input.closest('label');
+ input.addEventListener('change',e=>{const f=e.target.files[0];if(f)load(i,f);});
+ box.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';box.classList.add('over');});
+ box.addEventListener('dragleave',e=>{if(!box.contains(e.relatedTarget))box.classList.remove('over');});
+ box.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();box.classList.remove('over');const files=e.dataTransfer.files;
+  if(files.length!==1){err('Drop one file on each box. The last usable pair is still shown.');return;}
+  // The file button then shows the name of what is on screen, as it does after choosing a file.
+  const one=new DataTransfer();one.items.add(files[0]);input.files=one.files;load(i,files[0]);});
+}
 function download(body,type,name){const url=URL.createObjectURL(new Blob([body],{type}));const a=make('a','');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),500);}
 $('export').addEventListener('click',()=>download('\uFEFF'+toCSV(visibleChanges(),inputs[0].fps),'text/csv;charset=utf-8','cut-ledger-changes.csv'));
 $('sheet').addEventListener('click',()=>download(toSheet(visibleChanges(),{before:inputs[0].title,after:inputs[1].title,filter:$('filter').selectedOptions[0].textContent,search:$('search').value.trim(),skipped:skippedAudio(),fps:inputs[0].fps}),'text/html;charset=utf-8','cut-ledger-changes.html'));

@@ -14,7 +14,7 @@ You need Node.js 22 or newer. Nothing is uploaded anywhere.
 node serve.mjs
 ```
 
-Open http://127.0.0.1:8000/ and the sample edits are already loaded. Stop the server with Ctrl+C. Load your own `.json` or `.otio` files with the two file buttons. Files stay in your browser. Filter by change type or search by clip name, and clear both with one button.
+Open http://127.0.0.1:8000/ and the sample edits are already loaded. Stop the server with Ctrl+C. Load your own `.json` or `.otio` files with the two file buttons, or drag one onto each box. Files stay in your browser. Filter by change type or search by clip name, and clear both with one button.
 
 ## Details
 

@@ -11,7 +11,19 @@ if(name==='cut-ledger'){await p.getByText('Change list (4)').waitFor();const scr
  assert.equal(await p.locator('.jump').textContent(),'\u2068محطة فارغة!\u2069');
  await p.getByRole('button',{name:'Restore sample'}).click();
  for(const [body,said] of [['',/bad\.json: The file is empty\./],['{"title":',/The file is not valid JSON\./],['{"title":"t","fps":"24","clips":[null]}',/Clip 1: each clip needs/]]){await p.getByLabel('After timeline (.json or .otio)',{exact:true}).setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(body)});await p.getByRole('alert').getByText(said).waitFor();}
- await p.getByRole('button',{name:'Restore sample'}).click();}else{
+ await p.getByRole('button',{name:'Restore sample'}).click();
+ {const drop=(target,files,type='drop')=>target.evaluate((el,{files,type})=>{const data=new DataTransfer();for(const [name,text] of files)data.items.add(new File([text],name));const event=new DragEvent(type,{dataTransfer:data,bubbles:true,cancelable:true});el.dispatchEvent(event);return event.defaultPrevented;},{files,type});
+  const box=p.locator('.imports label').nth(1),input=p.getByLabel('After timeline (.json or .otio)',{exact:true});
+  const dropped=JSON.stringify({title:'Dropped cut',fps:'24',clips:[{id:'d',name:'Dropped shot',start:0,length:24,track:1}]});
+  await drop(box,[['new.json',dropped]],'dragover');assert.equal(await box.getAttribute('class'),'over');
+  assert.equal(await drop(box,[['new.json',dropped]]),true);await p.locator('.jump').filter({hasText:'Dropped shot'}).waitFor();
+  assert.equal(await box.getAttribute('class'),'');assert.equal(await input.evaluate(e=>e.files[0].name),'new.json');
+  await drop(box,[['a.json',dropped],['b.json',dropped]]);await p.getByRole('alert').getByText(/Drop one file on each box/).waitFor();
+  await drop(box,[['bad.json','nope']]);await p.getByRole('alert').getByText(/bad\.json: The file is not valid JSON/).waitFor();
+  assert.equal(await p.locator('.jump').filter({hasText:'Dropped shot'}).count(),1);
+  assert.equal(await drop(p.locator('h1'),[['stray.json',dropped]]),true);
+  assert.equal(await p.locator('#note-form').evaluate(e=>{const event=new DragEvent('drop',{dataTransfer:new DataTransfer(),bubbles:true,cancelable:true});e.dispatchEvent(event);return event.defaultPrevented;}),false);
+  await p.getByRole('button',{name:'Restore sample'}).click();assert.equal(await input.evaluate(e=>e.files.length),0);}}else{
  const {largeFixture}=await import('./large-fixture.mjs');
  for(const [which,moved] of [['Before',false],['After',true]])await p.getByLabel(`${which} timeline (.json or .otio)`,{exact:true}).setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(largeFixture(moved)))});
  await p.getByText('After · 500 clips after',{exact:true}).waitFor({state:'attached'});
